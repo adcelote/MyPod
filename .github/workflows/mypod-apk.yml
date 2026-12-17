@@ -27,4 +27,4 @@ jobs:
           name: mypod-free-debug-apk
           path: app/build/outputs/apk/free/debug/*.apk
       - name: Unit tests of changed modules
-        run: ./gradlew :storage:database:testDebugUnitTest :playback:service:testDebugUnitTest
+        run: ./gradlew :storage:database:testFreeDebugUnitTest :playback:service:testFreeDebugUnitTest

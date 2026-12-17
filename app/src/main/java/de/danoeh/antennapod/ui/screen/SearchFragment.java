@@ -414,7 +414,7 @@ public class SearchFragment extends Fragment implements EpisodeItemListAdapter.O
         if (disposableEpisodes != null) {
             disposableEpisodes.dispose();
         }
-        long feed = getArguments().getLong(ARG_FEED, 0);
+        final long feed = getArguments().getLong(ARG_FEED, 0);
         FeedItemFilter filter = (FeedItemFilter) getArguments().getSerializable(ARG_FILTER);
         if (filter == null) {
             filter = FeedItemFilter.unfiltered();
@@ -429,7 +429,7 @@ public class SearchFragment extends Fragment implements EpisodeItemListAdapter.O
             }
         }
         final FeedItemFilter activeFilter = filter;
-        boolean hasEpisodeFilter = activeFilter.showQueued || activeFilter.showPlayed || activeFilter.showUnplayed
+        final boolean hasEpisodeFilter = activeFilter.showQueued || activeFilter.showPlayed || activeFilter.showUnplayed
                 || activeFilter.showNew || activeFilter.showDownloaded || activeFilter.showIsFavorite
                 || activeFilter.showInHistory || activeFilter.showPaused;
         updateChipVisibility();
