@@ -964,4 +964,8 @@
     <string name="wearos_browse_phone" tools:ignore="UnusedResources">Smartphone durchsuchen</string>
     <string name="wearos_open_on_phone" tools:ignore="UnusedResources">Auf dem Smartphone öffnen</string>
     <string name="queue_time_left_label">%1$s • %2$s verbleibend</string>
+    <string name="mypod_finish_setup">Einrichtung abschließen und Abos sperren</string>
+    <string name="mypod_finish_setup_confirm">Danach können keine Podcasts oder Alben mehr hinzugefügt werden. Das lässt sich nicht rückgängig machen.</string>
+    <string name="mypod_setup_done">Die Einrichtung ist abgeschlossen. Neue Abos sind gesperrt.</string>
+    <string name="mypod_album_locked">Das Album für heute ist schon gewählt. Andere Alben gibt es erst morgen wieder.</string>
 </resources>

@@ -39,6 +39,7 @@
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:visibility="gone"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
                 android:layout_marginHorizontal="16dp"
@@ -85,14 +86,6 @@
 
             </androidx.cardview.widget.CardView>
 
-            <androidx.fragment.app.FragmentContainerView
-                android:id="@+id/quickFeedDiscovery"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginVertical="16dp"
-                android:layout_marginHorizontal="16dp"
-                android:name="de.danoeh.antennapod.ui.discovery.QuickFeedDiscoveryFragment" />
-
             <TextView
                 android:id="@+id/addViaUrlButton"
                 android:layout_width="match_parent"
@@ -115,6 +108,7 @@
                 android:id="@+id/searchItunesButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:visibility="gone"
                 android:text="@string/search_itunes_label"
                 app:drawableStartCompat="@drawable/ic_search"
                 app:drawableLeftCompat="@drawable/ic_search"
@@ -124,6 +118,7 @@
                 android:id="@+id/searchFyydButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:visibility="gone"
                 android:text="@string/search_fyyd_label"
                 app:drawableStartCompat="@drawable/ic_search"
                 app:drawableLeftCompat="@drawable/ic_search"
@@ -133,6 +128,7 @@
                 android:id="@+id/searchPodcastIndexButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:visibility="gone"
                 android:text="@string/search_podcastindex_label"
                 app:drawableStartCompat="@drawable/ic_search"
                 app:drawableLeftCompat="@drawable/ic_search"
@@ -146,6 +142,23 @@
                 app:drawableStartCompat="@drawable/ic_download"
                 app:drawableLeftCompat="@drawable/ic_download"
                 style="@style/AddPodcastTextView" />
+
+            <TextView
+                android:id="@+id/finishSetupButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/mypod_finish_setup"
+                app:drawableStartCompat="@drawable/ic_check"
+                app:drawableLeftCompat="@drawable/ic_check"
+                style="@style/AddPodcastTextView" />
+
+            <TextView
+                android:id="@+id/setupDoneText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="16dp"
+                android:visibility="gone"
+                android:text="@string/mypod_setup_done" />
 
         </LinearLayout>
 

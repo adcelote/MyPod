@@ -1064,4 +1064,8 @@
     <string name="wearos_download_to_watch" tools:ignore="UnusedResources">Download to watch</string>
     <string name="wearos_delete_from_watch" tools:ignore="UnusedResources">Delete from watch</string>
     <string name="wearos_on_watch" tools:ignore="UnusedResources">On watch</string>
+    <string name="mypod_finish_setup">Finish setup and lock subscriptions</string>
+    <string name="mypod_finish_setup_confirm">After this, no more podcasts or albums can be added. This cannot be undone.</string>
+    <string name="mypod_setup_done">Setup is complete. New subscriptions are locked.</string>
+    <string name="mypod_album_locked">Today\'s album has already been chosen. Other albums are available again tomorrow.</string>
 </resources>

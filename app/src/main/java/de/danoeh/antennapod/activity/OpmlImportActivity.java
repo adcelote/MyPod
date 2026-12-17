@@ -31,6 +31,7 @@ import de.danoeh.antennapod.databinding.OpmlSelectionBinding;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.storage.importexport.OpmlElement;
 import de.danoeh.antennapod.storage.importexport.OpmlReader;
+import de.danoeh.antennapod.storage.preferences.MyPodPreferences;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.common.ToolbarActivity;
 import de.danoeh.antennapod.ui.preferences.screen.ParentalControlDialog;
@@ -64,6 +65,11 @@ public class OpmlImportActivity extends ToolbarActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (MyPodPreferences.isSetupDone(this)) {
+            Toast.makeText(this, R.string.mypod_setup_done, Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         viewBinding = OpmlSelectionBinding.inflate(getLayoutInflater());
         setContentView(viewBinding.getRoot());
