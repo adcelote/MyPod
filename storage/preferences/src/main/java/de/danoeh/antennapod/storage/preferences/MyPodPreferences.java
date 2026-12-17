@@ -34,7 +34,7 @@ public abstract class MyPodPreferences {
         if (prefs.getInt(PREF_ALBUM_DAY, 0) == today) {
             return prefs.getLong(PREF_ALBUM_FEED_ID, 0) == feedId;
         }
-        prefs.edit().putInt(PREF_ALBUM_DAY, today).putLong(PREF_ALBUM_FEED_ID, feedId).commit();
+        prefs.edit().putInt(PREF_ALBUM_DAY, today).putLong(PREF_ALBUM_FEED_ID, feedId).apply();
         return true;
     }
 
