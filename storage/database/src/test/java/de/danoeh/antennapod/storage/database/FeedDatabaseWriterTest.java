@@ -1,15 +1,16 @@
 package de.danoeh.antennapod.storage.database;
 
 import android.content.Context;
-import de.danoeh.antennapod.model.download.DownloadError;
-import de.danoeh.antennapod.model.download.DownloadResult;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
 import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.model.feed.SortOrder;
+import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterface;
+import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterfaceStub;
 import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueue;
 import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueueStub;
+import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import org.junit.Before;
 import org.junit.Test;
@@ -21,13 +22,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
@@ -38,6 +37,8 @@ public class FeedDatabaseWriterTest {
     public void setUp() {
         context = RuntimeEnvironment.getApplication();
         UserPreferences.init(context);
+        PlaybackPreferences.init(context);
+        DownloadServiceInterface.setImpl(new DownloadServiceInterfaceStub());
         PodDBAdapter.init(context);
         PodDBAdapter.deleteDatabase();
         PodDBAdapter adapter = PodDBAdapter.getInstance();
@@ -47,81 +48,85 @@ public class FeedDatabaseWriterTest {
     }
 
     @Test
-    public void testStoreNewFeed() {
+    public void testStoreNewFeedKeepsOnlyNewestItem() {
         Feed feed = createFeed();
         for (int i = 0; i < 3; i++) {
-            feed.getItems().add(createItem("item-" + i, "Item " + i, feed));
+            feed.getItems().add(createItem("item-" + i, "Item " + i, new Date(i), feed));
         }
         Feed updatedFeed = FeedDatabaseWriter.updateFeed(context, feed, false);
         List<FeedItem> storedItems = DBReader.getFeedItemList(updatedFeed, FeedItemFilter.unfiltered(),
                 SortOrder.EPISODE_TITLE_A_Z, 0, Integer.MAX_VALUE);
-        assertEquals(3, storedItems.size());
-        for (int i = 0; i < 3; i++) {
-            assertEquals("item-" + i, storedItems.get(i).getItemIdentifier());
-        }
+        assertEquals(1, storedItems.size());
+        assertEquals("item-2", storedItems.get(0).getItemIdentifier());
     }
 
     @Test
-    public void testAddItemsToExistingFeed() {
+    public void testNewerItemReplacesOlderItem() {
         Feed feed = createFeed();
         for (int i = 0; i < 3; i++) {
-            feed.getItems().add(createItem("item-" + i, "Item " + i, feed));
+            feed.getItems().add(createItem("item-" + i, "Item " + i, new Date(i), feed));
         }
         feed = FeedDatabaseWriter.updateFeed(context, feed, false);
 
         Feed updatedFeed = createFeed();
         updatedFeed.setId(feed.getId());
         for (int i = 3; i < 6; i++) {
-            updatedFeed.getItems().add(createItem("item-" + i, "Item " + i, feed));
+            updatedFeed.getItems().add(createItem("item-" + i, "Item " + i, new Date(i), feed));
         }
         FeedDatabaseWriter.updateFeed(context, updatedFeed, false);
 
         List<FeedItem> dbItems = DBReader.getFeedItemList(feed, FeedItemFilter.unfiltered(),
                 SortOrder.EPISODE_TITLE_A_Z, 0, Integer.MAX_VALUE);
-        assertEquals(6, dbItems.size());
-        for (int i = 0; i < 6; i++) {
-            assertEquals("item-" + i, dbItems.get(i).getItemIdentifier());
-        }
+        assertEquals(1, dbItems.size());
+        assertEquals("item-5", dbItems.get(0).getItemIdentifier());
     }
 
     @Test
-    public void testAddOrUpdateItems() throws ExecutionException, InterruptedException {
+    public void testStartedItemIsKeptWhenNewerItemArrives() {
         Feed feed = createFeed();
-        for (int i = 0; i < 3; i++) {
-            feed.getItems().add(createItem("item-" + i, "Item " + i, feed));
-        }
+        FeedItem started = createItem("item-0", "Item 0", new Date(0), feed);
+        started.getMedia().setPosition(1000);
+        feed.getItems().add(started);
         feed = FeedDatabaseWriter.updateFeed(context, feed, false);
-        DBReader.getFeedItemList(feed, FeedItemFilter.unfiltered(),
-                SortOrder.EPISODE_TITLE_A_Z, 0, Integer.MAX_VALUE);
-        DBWriter.markItemsPlayed(FeedItem.PLAYED, false, Collections.singletonList(feed.getItems().get(2))).get();
 
         Feed updatedFeed = createFeed();
         updatedFeed.setId(feed.getId());
-        for (int i = 2; i < 5; i++) {
-            updatedFeed.getItems().add(createItem("item-" + i, "Item " + i, feed));
+        for (int i = 1; i < 3; i++) {
+            updatedFeed.getItems().add(createItem("item-" + i, "Item " + i, new Date(i), feed));
         }
         FeedDatabaseWriter.updateFeed(context, updatedFeed, false);
 
         List<FeedItem> dbItems = DBReader.getFeedItemList(feed, FeedItemFilter.unfiltered(),
                 SortOrder.EPISODE_TITLE_A_Z, 0, Integer.MAX_VALUE);
-        assertEquals(5, dbItems.size());
-        for (int i = 0; i < 5; i++) {
-            assertEquals("item-" + i, dbItems.get(i).getItemIdentifier());
-        }
-        assertEquals(FeedItem.PLAYED, dbItems.get(2).getPlayState());
+        assertEquals(2, dbItems.size());
+        assertEquals("item-0", dbItems.get(0).getItemIdentifier());
+        assertEquals("item-2", dbItems.get(1).getItemIdentifier());
     }
 
     @Test
-    public void testDuplicateItemsInFeed() {
+    public void testLocalFeedKeepsAllItems() {
+        Feed feed = new Feed(Feed.PREFIX_LOCAL_FOLDER + "album", null, "Album");
+        feed.setItems(new ArrayList<>());
+        for (int i = 0; i < 3; i++) {
+            feed.getItems().add(createItem("track-" + i, "Track " + i, new Date(i), feed));
+        }
+        Feed updatedFeed = FeedDatabaseWriter.updateFeed(context, feed, false);
+        List<FeedItem> storedItems = DBReader.getFeedItemList(updatedFeed, FeedItemFilter.unfiltered(),
+                SortOrder.EPISODE_TITLE_A_Z, 0, Integer.MAX_VALUE);
+        assertEquals(3, storedItems.size());
+    }
+
+    @Test
+    public void testDuplicateItemsInFeedCollapseToOne() {
         Feed feed = createFeed();
         feed.getItems().add(createItem("id1", "Duplicate Title", feed));
         feed.getItems().add(createItem("id2", "Duplicate Title", feed));
-        FeedDatabaseWriter.updateFeed(context, feed, false); // First update just takes the feed without complaining
-        FeedDatabaseWriter.updateFeed(context, feed, false);
+        Feed stored = FeedDatabaseWriter.updateFeed(context, feed, false);
 
-        List<DownloadResult> downloadLog = DBReader.getDownloadLog();
-        assertEquals(1, downloadLog.size());
-        assertEquals(DownloadError.ERROR_PARSER_EXCEPTION_DUPLICATE, downloadLog.get(0).getReason());
+        List<FeedItem> dbItems = DBReader.getFeedItemList(stored, FeedItemFilter.unfiltered(),
+                SortOrder.EPISODE_TITLE_A_Z, 0, Integer.MAX_VALUE);
+        assertEquals(1, dbItems.size());
+        assertTrue(DBReader.getDownloadLog().isEmpty());
     }
 
     @Test
@@ -185,14 +190,10 @@ public class FeedDatabaseWriterTest {
         adapter.setCompleteFeed(feed);
         adapter.close();
 
-        // ensure that objects have been saved in db, then reset
         assertTrue(feed.getId() != 0);
         final long feedID = feed.getId();
         feed.setId(0);
-        List<Long> itemIDs = new ArrayList<>();
         for (FeedItem item : feed.getItems()) {
-            assertTrue(item.getId() != 0);
-            itemIDs.add(item.getId());
             item.setId(0);
         }
 
@@ -203,13 +204,13 @@ public class FeedDatabaseWriterTest {
 
         final Feed newFeed = FeedDatabaseWriter.updateFeed(context, feed, false);
         assertNotSame(newFeed, feed);
-
-        updatedFeedTest(newFeed, feedID, itemIDs, numItemsOld, numItemsNew);
+        assertEquals(feedID, newFeed.getId());
 
         final Feed feedFromDB = DBReader.getFeed(newFeed.getId(), false, 0, Integer.MAX_VALUE);
         assertNotNull(feedFromDB);
-        assertEquals(newFeed.getId(), feedFromDB.getId());
-        updatedFeedTest(feedFromDB, feedID, itemIDs, numItemsOld, numItemsNew);
+        assertEquals(1, feedFromDB.getItems().size());
+        assertEquals("id 19", feedFromDB.getItems().get(0).getItemIdentifier());
+        assertFalse(feedFromDB.getItems().get(0).isPlayed());
     }
 
     @Test
@@ -256,10 +257,11 @@ public class FeedDatabaseWriterTest {
         // delete some items
         feed.getItems().subList(0, 2).clear();
         Feed newFeed = FeedDatabaseWriter.updateFeed(context, feed, true);
-        assertEquals(8, newFeed.getItems().size()); // 10 - 2 = 8 items
+        assertEquals(1, newFeed.getItems().size());
 
         Feed feedFromDB = DBReader.getFeed(newFeed.getId(), false, 0, Integer.MAX_VALUE);
-        assertEquals(8, feedFromDB.getItems().size()); // 10 - 2 = 8 items
+        assertEquals(1, feedFromDB.getItems().size());
+        assertEquals("id 9", feedFromDB.getItems().get(0).getItemIdentifier());
     }
 
     @Test
@@ -277,46 +279,20 @@ public class FeedDatabaseWriterTest {
         adapter.setCompleteFeed(feed);
         adapter.close();
 
-        // change the guid of the first item, but leave the download url the same
-        FeedItem item = feed.getItemAtIndex(0);
-        item.setItemIdentifier("id 0-duplicate");
-        item.setTitle("item 0 duplicate");
+        FeedItem item = feed.getItemAtIndex(9);
+        item.setItemIdentifier("id 9-duplicate");
+        item.setTitle("item 9 duplicate");
         Feed newFeed = FeedDatabaseWriter.updateFeed(context, feed, false);
-        assertEquals(10, newFeed.getItems().size()); // id 1-duplicate replaces because the stream url is the same
+        assertEquals(1, newFeed.getItems().size());
 
         Feed feedFromDB = DBReader.getFeed(newFeed.getId(), false, 0, Integer.MAX_VALUE);
-        assertEquals(10, feedFromDB.getItems().size()); // id1-duplicate should override id 1
+        assertEquals(1, feedFromDB.getItems().size());
 
-        FeedItem updatedItem = feedFromDB.getItemAtIndex(9);
-        assertEquals("item 0 duplicate", updatedItem.getTitle());
-        assertEquals("id 0-duplicate", updatedItem.getItemIdentifier()); // Should use the new ID for sync etc
+        FeedItem updatedItem = feedFromDB.getItemAtIndex(0);
+        assertEquals("item 9 duplicate", updatedItem.getTitle());
+        assertEquals("id 9-duplicate", updatedItem.getItemIdentifier());
     }
 
-
-    @SuppressWarnings("SameParameterValue")
-    private void updatedFeedTest(final Feed newFeed, long feedID, List<Long> itemIDs,
-                                 int numItemsOld, int numItemsNew) {
-        assertEquals(feedID, newFeed.getId());
-        assertEquals(numItemsNew + numItemsOld, newFeed.getItems().size());
-        Collections.reverse(newFeed.getItems());
-        Date lastDate = new Date(0);
-        for (int i = 0; i < numItemsOld; i++) {
-            FeedItem item = newFeed.getItems().get(i);
-            assertSame(newFeed, item.getFeed());
-            assertEquals((long) itemIDs.get(i), item.getId());
-            assertTrue(item.isPlayed());
-            assertTrue(item.getPubDate().getTime() >= lastDate.getTime());
-            lastDate = item.getPubDate();
-        }
-        for (int i = numItemsOld; i < numItemsNew + numItemsOld; i++) {
-            FeedItem item = newFeed.getItems().get(i);
-            assertSame(newFeed, item.getFeed());
-            assertTrue(item.getId() != 0);
-            assertFalse(item.isPlayed());
-            assertTrue(item.getPubDate().getTime() >= lastDate.getTime());
-            lastDate = item.getPubDate();
-        }
-    }
 
     private Feed createFeed() {
         Feed feed = new Feed("url", null, null);
@@ -325,7 +301,12 @@ public class FeedDatabaseWriterTest {
     }
 
     private FeedItem createItem(String identifier, String title, Feed feed) {
+        return createItem(identifier, title, null, feed);
+    }
+
+    private FeedItem createItem(String identifier, String title, Date pubDate, Feed feed) {
         FeedItem item = new FeedItem();
+        item.setPubDate(pubDate);
         item.setItemIdentifier(identifier);
         item.setTitle(title);
         item.setMedia(new FeedMedia(item, "url-" + title, 2, "mime"));
