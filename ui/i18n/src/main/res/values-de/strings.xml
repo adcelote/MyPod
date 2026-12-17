@@ -968,4 +968,5 @@
     <string name="mypod_finish_setup_confirm">Danach können keine Podcasts oder Alben mehr hinzugefügt werden. Das lässt sich nicht rückgängig machen.</string>
     <string name="mypod_setup_done">Die Einrichtung ist abgeschlossen. Neue Abos sind gesperrt.</string>
     <string name="mypod_album_locked">Das Album für heute ist schon gewählt. Andere Alben gibt es erst morgen wieder.</string>
+    <string name="mypod_copyright_notice">MyPod basiert auf AntennaPod und steht wie AntennaPod unter der GNU General Public License v3. Das AntennaPod-Team bietet für MyPod keinen Support.</string>
 </resources>

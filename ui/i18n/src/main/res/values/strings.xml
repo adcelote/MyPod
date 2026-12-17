@@ -1068,4 +1068,5 @@
     <string name="mypod_finish_setup_confirm">After this, no more podcasts or albums can be added. This cannot be undone.</string>
     <string name="mypod_setup_done">Setup is complete. New subscriptions are locked.</string>
     <string name="mypod_album_locked">Today\'s album has already been chosen. Other albums are available again tomorrow.</string>
+    <string name="mypod_copyright_notice">MyPod is based on AntennaPod and, like AntennaPod, licensed under the GNU General Public License v3. The AntennaPod team does not provide support for MyPod.</string>
 </resources>
