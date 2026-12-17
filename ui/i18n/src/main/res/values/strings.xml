@@ -411,7 +411,7 @@
     <string name="episode_title">Episode title</string>
     <string name="feed">Podcast</string>
     <string name="feed_title">Podcast title</string>
-    <string name="random">Random</string>
+    <string name="random" tools:ignore="UnusedResources">Random</string>
     <string name="smart_shuffle">Smart shuffle</string>
     <string name="sort_ascending_description">%1$s, ascending</string>
     <string name="sort_descending_description">%1$s, descending</string>
