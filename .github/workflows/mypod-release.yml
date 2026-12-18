@@ -1,0 +1,80 @@
+name: "MyPod Release"
+
+# Builds a release APK signed with your own key and publishes it as a GitHub
+# release, so Obtainium can install and update MyPod from this repository.
+#
+# Every build gets an increasing versionCode (3200000 + run number) and a
+# version name like "3.13.0-beta1-mypod.5".
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   MYPOD_KEYSTORE_BASE64   base64 of the keystore file
+#   MYPOD_KEYSTORE_PASSWORD password of the keystore
+#   MYPOD_KEY_ALIAS         alias of the key inside the keystore
+#   MYPOD_KEY_PASSWORD      password of the key
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ develop ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mypod-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          add-job-summary: never
+      - name: Build signed release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MYPOD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MYPOD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MYPOD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MYPOD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Secret MYPOD_KEYSTORE_BASE64 is missing, see the comment at the top of this workflow"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/mypod.jks"
+          ./gradlew :app:assembleFreeRelease \
+            -PmypodVersionCode=$((3200000 + GITHUB_RUN_NUMBER)) \
+            -PmypodVersionSuffix="-mypod.$GITHUB_RUN_NUMBER" \
+            -PreleaseStoreFile="$RUNNER_TEMP/mypod.jks" \
+            -PreleaseStorePassword="$KEYSTORE_PASSWORD" \
+            -PreleaseKeyAlias="$KEY_ALIAS" \
+            -PreleaseKeyPassword="$KEY_PASSWORD"
+          rm -f "$RUNNER_TEMP/mypod.jks"
+          VERSION_NAME="$(jq -r '.elements[0].versionName' app/build/outputs/apk/free/release/output-metadata.json)"
+          mkdir -p signed
+          cp app/build/outputs/apk/free/release/*.apk "signed/MyPod_v$VERSION_NAME.apk"
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --print-certs "signed/MyPod_v$VERSION_NAME.apk"
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mypod-signed
+          path: signed/*.apk
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION_NAME" signed/*.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "MyPod $VERSION_NAME" \
+            --notes "Automatisch gebaut aus ${GITHUB_SHA::7} (Lauf $GITHUB_RUN_NUMBER)."
