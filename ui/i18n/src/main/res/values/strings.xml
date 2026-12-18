@@ -411,7 +411,7 @@
     <string name="episode_title">Episode title</string>
     <string name="feed">Podcast</string>
     <string name="feed_title">Podcast title</string>
-    <string name="random">Random</string>
+    <string name="random" tools:ignore="UnusedResources">Random</string>
     <string name="smart_shuffle">Smart shuffle</string>
     <string name="sort_ascending_description">%1$s, ascending</string>
     <string name="sort_descending_description">%1$s, descending</string>
@@ -1064,4 +1064,9 @@
     <string name="wearos_download_to_watch" tools:ignore="UnusedResources">Download to watch</string>
     <string name="wearos_delete_from_watch" tools:ignore="UnusedResources">Delete from watch</string>
     <string name="wearos_on_watch" tools:ignore="UnusedResources">On watch</string>
+    <string name="mypod_finish_setup">Finish setup and lock subscriptions</string>
+    <string name="mypod_finish_setup_confirm">After this, no more podcasts or albums can be added. This cannot be undone.</string>
+    <string name="mypod_setup_done">Setup is complete. New subscriptions are locked.</string>
+    <string name="mypod_album_locked">Today\'s album has already been chosen. Other albums are available again tomorrow.</string>
+    <string name="mypod_copyright_notice">MyPod is based on AntennaPod and, like AntennaPod, licensed under the GNU General Public License v3. The AntennaPod team does not provide support for MyPod.</string>
 </resources>

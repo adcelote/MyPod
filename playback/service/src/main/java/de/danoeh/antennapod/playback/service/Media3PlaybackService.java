@@ -43,8 +43,10 @@ import de.danoeh.antennapod.event.playback.SpeedChangedEvent;
 import de.danoeh.antennapod.model.feed.Chapter;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
+import de.danoeh.antennapod.model.feed.FeedItemFilter;
 import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.model.feed.FeedPreferences;
+import de.danoeh.antennapod.model.feed.SortOrder;
 import de.danoeh.antennapod.model.feed.VolumeAdaptionSetting;
 import de.danoeh.antennapod.net.common.NetworkUtils;
 import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueue;
@@ -61,6 +63,7 @@ import de.danoeh.antennapod.playback.service.internal.ClockSleepTimer;
 import de.danoeh.antennapod.playback.service.internal.EpisodeSleepTimer;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
+import de.danoeh.antennapod.storage.preferences.MyPodPreferences;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.storage.preferences.SleepTimerPreferences;
 import de.danoeh.antennapod.storage.preferences.SleepTimerType;
@@ -599,6 +602,10 @@ public class Media3PlaybackService extends MediaLibraryService {
                             if (player == null || confirmStreamingIfNeeded(media)) {
                                 return;
                             }
+                            if (isBlockedAlbumTrack(media.getItem())) {
+                                stopBecauseAlbumIsBlocked();
+                                return;
+                            }
                             media.setPosition((int) player.getCurrentPosition());
                             if (media.getItem() != null && !media.getItem().isTagged(FeedItem.TAG_QUEUE)) {
                                 DBWriter.addQueueItem(this, media.getItem());
@@ -902,6 +909,35 @@ public class Media3PlaybackService extends MediaLibraryService {
         return player.getDeviceInfo().playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE;
     }
 
+    private static boolean isAlbumTrack(@Nullable FeedItem item) {
+        return item != null && item.getFeed() != null && item.getFeed().isLocalFeed();
+    }
+
+    private boolean isBlockedAlbumTrack(@Nullable FeedItem item) {
+        return isAlbumTrack(item) && !MyPodPreferences.tryStartAlbum(this, item.getFeedId());
+    }
+
+    @Nullable
+    private static FeedItem getNextTrackOfAlbum(FeedItem item) {
+        List<FeedItem> tracks = DBReader.getFeedItemList(item.getFeed(), FeedItemFilter.unfiltered(),
+                SortOrder.EPISODE_FILENAME_A_Z, 0, Integer.MAX_VALUE);
+        for (int i = 0; i < tracks.size() - 1; i++) {
+            if (tracks.get(i).getId() == item.getId()) {
+                return tracks.get(i + 1);
+            }
+        }
+        return null;
+    }
+
+    private void stopBecauseAlbumIsBlocked() {
+        currentPlayable = null;
+        player.stop();
+        player.clearMediaItems();
+        PlaybackPreferences.writeNoMediaPlaying();
+        EventBus.getDefault().post(new PlayerStatusEvent());
+        EventBus.getDefault().post(new MessageEvent(getString(R.string.mypod_album_locked)));
+    }
+
     /**
      * Loads the next item, and starts it if continuous playback is enabled.
      */
@@ -919,7 +955,10 @@ public class Media3PlaybackService extends MediaLibraryService {
         }
         int startPosition = playbackStartPosition;
         queueLoaderDisposable = Maybe.fromCallable(() -> {
-            FeedItem nextItem = DBReader.getNextInQueue(item);
+            FeedItem nextItem = isAlbumTrack(item) ? getNextTrackOfAlbum(item) : DBReader.getNextInQueue(item);
+            if (isBlockedAlbumTrack(nextItem)) {
+                nextItem = null;
+            }
             boolean hasNext = nextItem != null && nextItem.getMedia() != null;
             updateDatabaseAfterPlayback(media, startPosition, ended, wasSkipped, hasNext);
             if (hasNext) {

@@ -38,10 +38,7 @@ import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
 import de.danoeh.antennapod.ui.episodeslist.FeedItemMenuHandler;
-import de.danoeh.antennapod.net.discovery.CombinedSearcher;
 import de.danoeh.antennapod.storage.database.DBReader;
-import de.danoeh.antennapod.ui.appstartintent.OnlineFeedviewActivityStarter;
-import de.danoeh.antennapod.ui.discovery.OnlineSearchFragment;
 import de.danoeh.antennapod.ui.common.EmptyViewHandler;
 import de.danoeh.antennapod.ui.episodeslist.EpisodeItemListRecyclerView;
 import de.danoeh.antennapod.ui.view.FloatingSelectMenu;
@@ -417,7 +414,7 @@ public class SearchFragment extends Fragment implements EpisodeItemListAdapter.O
         if (disposableEpisodes != null) {
             disposableEpisodes.dispose();
         }
-        long feed = getArguments().getLong(ARG_FEED, 0);
+        final long feed = getArguments().getLong(ARG_FEED, 0);
         FeedItemFilter filter = (FeedItemFilter) getArguments().getSerializable(ARG_FILTER);
         if (filter == null) {
             filter = FeedItemFilter.unfiltered();
@@ -432,13 +429,11 @@ public class SearchFragment extends Fragment implements EpisodeItemListAdapter.O
             }
         }
         final FeedItemFilter activeFilter = filter;
-        boolean hasEpisodeFilter = activeFilter.showQueued || activeFilter.showPlayed || activeFilter.showUnplayed
+        final boolean hasEpisodeFilter = activeFilter.showQueued || activeFilter.showPlayed || activeFilter.showUnplayed
                 || activeFilter.showNew || activeFilter.showDownloaded || activeFilter.showIsFavorite
                 || activeFilter.showInHistory || activeFilter.showPaused;
-        boolean isSearchingFeed = feed != 0;
         updateChipVisibility();
-        adapterFeeds.setEndButton(R.string.search_online,
-                (isSearchingFeed || hasEpisodeFilter) ? null : this::searchOnline);
+        adapterFeeds.setEndButton(R.string.search_online, null);
 
         String query = searchView.getQuery().toString();
         if (query.isEmpty()) {
@@ -467,21 +462,6 @@ public class SearchFragment extends Fragment implements EpisodeItemListAdapter.O
                     adapter.updateItems(results);
                     emptyViewHandler.setTitle(getString(R.string.no_results_for_query, searchView.getQuery()));
                 }, error -> Log.e(TAG, Log.getStackTraceString(error)));
-    }
-
-    private void searchOnline() {
-        if (adapter != null && adapter.inActionMode()) {
-            adapter.endSelectMode();
-        }
-        searchView.clearFocus();
-        Keyboard.hide(getActivity());
-        String query = searchView.getQuery().toString();
-        if (query.matches("http[s]?://.*")) {
-            startActivity(new OnlineFeedviewActivityStarter(getContext(), query).getIntent());
-            return;
-        }
-        ((MainActivity) getActivity()).loadChildFragment(
-                OnlineSearchFragment.newInstance(CombinedSearcher.class, query));
     }
 
     @Override

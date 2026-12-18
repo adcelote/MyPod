@@ -60,6 +60,10 @@ public abstract class FeedDatabaseWriter {
         List<FeedItem> unlistedItems = new ArrayList<>();
         List<FeedItem> itemsToAddToQueue = new ArrayList<>();
 
+        if (!newFeed.isLocalFeed()) {
+            keepOnlyNewestItem(newFeed);
+        }
+
         PodDBAdapter adapter = PodDBAdapter.getInstance();
         adapter.open();
 
@@ -195,6 +199,18 @@ public abstract class FeedDatabaseWriter {
                 }
             }
 
+            FeedItem newest = savedFeed.getMostRecentItem();
+            if (!newFeed.isLocalFeed() && newest != null) {
+                Iterator<FeedItem> it = savedFeed.getItems().iterator();
+                while (it.hasNext()) {
+                    FeedItem feedItem = it.next();
+                    if (feedItem != newest && !isInProgress(feedItem)) {
+                        unlistedItems.add(feedItem);
+                        it.remove();
+                    }
+                }
+            }
+
             // update attributes
             savedFeed.setLastModified(newFeed.getLastModified());
             savedFeed.setType(newFeed.getType());
@@ -211,7 +227,7 @@ public abstract class FeedDatabaseWriter {
             } else {
                 DBWriter.setCompleteFeed(savedFeed).get();
             }
-            if (removeUnlistedItems) {
+            if (!unlistedItems.isEmpty()) {
                 DBWriter.deleteFeedItems(context, unlistedItems).get();
             }
         } catch (InterruptedException | ExecutionException e) {
@@ -230,6 +246,26 @@ public abstract class FeedDatabaseWriter {
         }
 
         return resultFeed;
+    }
+
+    private static void keepOnlyNewestItem(Feed feed) {
+        if (feed.getItems() == null || feed.getItems().isEmpty()) {
+            return;
+        }
+        FeedItem newest = feed.getItems().get(0);
+        for (FeedItem item : feed.getItems()) {
+            if (item.getPubDate() != null
+                    && (newest.getPubDate() == null || item.getPubDate().after(newest.getPubDate()))) {
+                newest = item;
+            }
+        }
+        List<FeedItem> items = new ArrayList<>();
+        items.add(newest);
+        feed.setItems(items);
+    }
+
+    private static boolean isInProgress(FeedItem item) {
+        return item.getMedia() != null && item.getMedia().getPosition() > 0 && !item.isPlayed();
     }
 
     private static String duplicateEpisodeDetails(FeedItem item) {

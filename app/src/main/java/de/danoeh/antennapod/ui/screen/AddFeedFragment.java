@@ -36,6 +36,7 @@ import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.net.common.UrlChecker;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import de.danoeh.antennapod.storage.database.FeedDatabaseWriter;
+import de.danoeh.antennapod.storage.preferences.MyPodPreferences;
 import de.danoeh.antennapod.model.feed.SortOrder;
 import de.danoeh.antennapod.databinding.AddfeedBinding;
 import de.danoeh.antennapod.ui.common.databinding.EditTextDialogBinding;
@@ -125,8 +126,28 @@ public class AddFeedFragment extends Fragment {
             }
         });
         viewBinding.searchButton.setOnClickListener(view -> performSearch());
+        viewBinding.finishSetupButton.setOnClickListener(v -> new MaterialAlertDialogBuilder(getContext())
+                .setTitle(R.string.mypod_finish_setup)
+                .setMessage(R.string.mypod_finish_setup_confirm)
+                .setPositiveButton(R.string.confirm_label, (dialog, which) -> {
+                    MyPodPreferences.finishSetup(getContext());
+                    updateSetupState();
+                })
+                .setNegativeButton(R.string.cancel_label, null)
+                .show());
+        updateSetupState();
 
         return viewBinding.getRoot();
+    }
+
+    private void updateSetupState() {
+        boolean setupDone = MyPodPreferences.isSetupDone(getContext());
+        int visibility = setupDone ? View.GONE : View.VISIBLE;
+        viewBinding.addViaUrlButton.setVisibility(visibility);
+        viewBinding.addLocalFolderButton.setVisibility(visibility);
+        viewBinding.opmlImportButton.setVisibility(visibility);
+        viewBinding.finishSetupButton.setVisibility(visibility);
+        viewBinding.setupDoneText.setVisibility(setupDone ? View.VISIBLE : View.GONE);
     }
 
     @Override

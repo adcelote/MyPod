@@ -50,7 +50,7 @@ public class QueueFragmentTest {
     public void testSortEmptyQueue() {
         onView(first(EspressoTestUtils.actionBarOverflow())).perform(click());
         onView(withText(R.string.sort)).perform(click());
-        onView(withText(R.string.random)).perform(click());
+        onView(withText(R.string.duration)).perform(click());
     }
 
     @Test
